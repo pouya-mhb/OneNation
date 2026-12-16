@@ -10,6 +10,18 @@ check what happened after the decision.
 with synthetic agents. The community application and research workspace are
 planned. No live elections or real voter data are involved.
 
+## Project introduction
+
+Open `index.html` for English or `fa.html` for Persian. Both work offline.
+The globe uses [Natural Earth](https://www.naturalearthdata.com/) coastline
+data via [world-atlas](https://github.com/topojson/world-atlas). Font licenses
+for Manrope and Vazirmatn are in `assets/`.
+
+To publish the introduction, select **GitHub Actions** in **Settings → Pages**.
+On the **Actions** tab, run **Publish OneNation introduction** on `main`.
+The workflow uploads only the two pages and their listed assets. Check the
+Pages audience before running it, especially for a private repository.
+
 ## Run Experiment 001
 
 The reference run used Python 3.12.16 and NumPy 2.3.5. From the repository
