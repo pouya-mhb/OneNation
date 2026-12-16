@@ -1,0 +1,52 @@
+# Local charter, product specifications and their rendering workspaces
+/Charter/
+/Product/
+docs/
+documents/
+*.doc
+*.docx
+*.odt
+*.pdf
+*.ppt
+*.pptx
+*.md
+!README.md
+
+# Standalone exports outside the document folders
+OneNation-Charter-*.html
+OneNation-PRD-*.html
+
+# Generated experiment outputs (keep the experiment source)
+/Experiments/*/results.json
+
+# Python environments, caches and test artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local application data and configuration
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-journal
+*.log
+
+# Web build and browser test artifacts
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
