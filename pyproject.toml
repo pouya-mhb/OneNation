@@ -12,7 +12,7 @@ dev = [
 DJANGO_SETTINGS_MODULE = "config.settings.testing"
 django_find_project = false
 pythonpath = ["backend"]
-testpaths = ["backend/tests", "simulation/tests", "research/tests"]
+testpaths = ["backend/tests", "simulation/tests", "research/tests", "verification/tests"]
 addopts = "--strict-markers --import-mode=importlib"
 markers = ["infrastructure: requires a live Redis broker and external workers"]
 

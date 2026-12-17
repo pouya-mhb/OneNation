@@ -1,0 +1,7 @@
+{
+ "decisions":[[14,6,0,40,true],[14,5,0,40,false],[13,6,1,40,false],[14,14,0,40,false],[334,166,0,1000,true],[333,167,0,1000,false],[14,13,3,40,true],[13,14,3,40,false]],
+ "concentration":[[3,1,0,0],{"top1":75.0,"effective":1.6,"covered":2}],
+ "rotation":{"initial":[true,false],"sources":[1,0],"final":[false,true],"impact":[1,1]},
+ "retention":[[1,1,0,0],[0,2,0,0],0.0],
+ "boundary":{"weights":[1,2,3],"reader":1,"u":0.25,"below":0,"at":2}
+}

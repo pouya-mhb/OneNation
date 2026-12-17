@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "else": {
+        "properties": {
+          "size": {
+            "maximum": 999
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "profile": {
+            "const": "canonical"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "maxItems": 1000,
+              "minItems": 1000
+            },
+            "minItems": 5
+          },
+          "exposures": {
+            "maxItems": 1000,
+            "minItems": 1000
+          },
+          "flips": {
+            "maxItems": 1000,
+            "minItems": 1000
+          },
+          "pivotal": {
+            "maxItems": 1000,
+            "minItems": 1000
+          },
+          "rounds": {
+            "const": 100
+          },
+          "seed": {
+            "maximum": 129,
+            "minimum": 100
+          },
+          "size": {
+            "const": 1000
+          }
+        }
+      }
+    },
+    {
+      "else": {
+        "properties": {
+          "copy": {
+            "const": 0.2
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "arm": {
+            "const": "zero"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "copy": {
+            "const": 0
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "arm": {
+      "enum": [
+        "uniform",
+        "feedback",
+        "rotation",
+        "weak",
+        "zero"
+      ]
+    },
+    "blocks": {
+      "items": {
+        "items": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 1000,
+        "minItems": 2,
+        "type": "array"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array"
+    },
+    "copy": {
+      "enum": [
+        0,
+        0.2
+      ]
+    },
+    "decisions_different": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "exposures": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 1000,
+      "minItems": 2,
+      "type": "array"
+    },
+    "flips": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 1000,
+      "minItems": 2,
+      "type": "array"
+    },
+    "model_version": {
+      "const": "e001-v1"
+    },
+    "passed": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "pivotal": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 1000,
+      "minItems": 2,
+      "type": "array"
+    },
+    "profile": {
+      "enum": [
+        "canonical",
+        "fixture"
+      ]
+    },
+    "rng": {
+      "const": "PCG64/float64:p,preference,participation,copy,source"
+    },
+    "rounds": {
+      "maximum": 100,
+      "minimum": 20,
+      "multipleOf": 20,
+      "type": "integer"
+    },
+    "run_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "seed": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "size": {
+      "maximum": 1000,
+      "minimum": 2,
+      "type": "integer"
+    },
+    "status": {
+      "const": "completed"
+    },
+    "window": {
+      "const": 20
+    }
+  },
+  "required": [
+    "schema_version",
+    "model_version",
+    "profile",
+    "window",
+    "size",
+    "seed",
+    "rounds",
+    "arm",
+    "copy",
+    "rng",
+    "run_id",
+    "digest",
+    "status",
+    "exposures",
+    "flips",
+    "pivotal",
+    "blocks",
+    "passed",
+    "decisions_different"
+  ],
+  "title": "E001 successful measurement v1",
+  "type": "object"
+}

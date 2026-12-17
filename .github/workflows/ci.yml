@@ -29,7 +29,26 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Install locked dependencies and generate ephemeral credentials
+        env:
+          UV_PYTHON: "3.13.18"
         run: python3 scripts/dev.py setup
+      - name: Reproduce all E001 runs against a new historical reference
+        run: |
+          python3 scripts/dev.py e001-reproduce --run-dir .local/e001/ci
+          python3 scripts/dev.py e001-wheels --run-dir .local/e001/isolation
+          .venv/bin/python -c "import json,pathlib; root=pathlib.Path('.local/e001'); assert json.loads((root/'ci/analyze/projection.json').read_bytes()) == json.loads((root/'isolation/wheels/analysis0.json').read_bytes())"
+      - name: Enforce E001 coverage independently
+        run: |
+          .venv/bin/python -m pytest simulation/tests research/tests verification/tests --cov=simulation/src/onenation_sim/e001 --cov=research/src/onenation_research/e001 --cov-branch --cov-report=json:.local/e001/coverage.json
+          .venv/bin/python verification/coverage_gate.py .local/e001/coverage.json
+      - name: Retain numerical evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: e001-verification
+          path: .local/e001/ci/compact.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
       - name: Validate Compose and start isolated dependencies
         run: |
           docker compose config --quiet

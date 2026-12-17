@@ -1,0 +1,35 @@
+{
+  "arm": "rotation",
+  "blocks": [
+    [
+      1,
+      1
+    ]
+  ],
+  "copy": 0.2,
+  "decisions_different": 0,
+  "digest": "d3294dbf6814f9f624f759a0db8bbd6c8344cab37d8fb2c55017f2539915b868",
+  "exposures": [
+    20,
+    20
+  ],
+  "flips": [
+    1,
+    1
+  ],
+  "model_version": "e001-v1",
+  "passed": 0,
+  "pivotal": [
+    0,
+    0
+  ],
+  "profile": "fixture",
+  "rng": "PCG64/float64:p,preference,participation,copy,source",
+  "rounds": 20,
+  "run_id": "b4ffd3734c86bd459bd9a0933ce95bbb7eac38fcce4c2e3108682c240f13edfa",
+  "schema_version": 1,
+  "seed": 7,
+  "size": 2,
+  "status": "completed",
+  "window": 20
+}

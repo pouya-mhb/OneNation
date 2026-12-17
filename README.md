@@ -6,9 +6,9 @@ OneNation is a participatory governance project. The goal is to help a community
 debate a proposal, test the assumptions behind it, vote on a fixed version, and
 check what happened after the decision.
 
-**Current status** — [Experiment 001](Experiments/001/power.py) runs locally
-with synthetic agents. The community application and research workspace are
-planned. No live elections or real voter data are involved. The
+**Current status** — The [E001 packages and audit](verification/e001/README.md)
+reproduce the [historical experiment](Experiments/001/power.py) locally
+with synthetic agents. No live elections or real voter data are involved. The
 [Phase 0 development stack](#phase-0-development-stack) includes a bilingual
 dashboard and a separate, synthetic integration example.
 
@@ -26,29 +26,62 @@ Pages audience before running it, especially for a private repository.
 
 ## Run Experiment 001
 
-The reference run used Python 3.12.16 and NumPy 2.3.5. From the repository
-root, use a separate environment so the workspace lock stays intact.
+Install Git, uv 0.13.16, Python 3.10+ as launcher, Node 24.12+ or 26 and
+pnpm 11.25.0. Use a Git checkout with the original tracked script. The main
+lock resolves NumPy 2.5.5. The separate [reference lock](verification/e001/reference/uv.lock)
+requires Python 3.12.16 and NumPy 2.3.5. Its environment lives under
+`verification/e001/reference/.venv`. Keep the original program and any
+local results.json untouched. The wrapper runs copies in temporary directories.
 
-**Windows (PowerShell)**
+**PowerShell**
 
 ```powershell
-py -3.12 -m venv .local/e001
-.\.local\e001\Scripts\python.exe -m pip install numpy==2.3.5
-.\.local\e001\Scripts\python.exe Experiments/001/power.py
+$env:UV_PYTHON = "3.13.18"
+python scripts/dev.py setup
+Remove-Item Env:UV_PYTHON
+python scripts/dev.py e001-reproduce --run-dir .local/e001/first
+python scripts/dev.py e001-wheels --run-dir .local/e001/isolation
 ```
 
-**Linux or macOS**
+**Linux**
 
 ```bash
-python3.12 -m venv .local/e001
-.local/e001/bin/python -m pip install numpy==2.3.5
-.local/e001/bin/python Experiments/001/power.py
+UV_PYTHON=3.13.18 python3 scripts/dev.py setup
+python3 scripts/dev.py e001-reproduce --run-dir .local/e001/first
+python3 scripts/dev.py e001-wheels --run-dir .local/e001/isolation
 ```
 
-The script runs its checks, prints a summary, and replaces
-`Experiments/001/results.json` with the full run data. This generated file
-stays local. Look for `summary.paired_pp` to compare matching seeds and
-`runs` to inspect individual trials.
+For a staged run use these commands from the root (use `python3` on Linux).
+The stages default to the same ignored `.local/e001/manual` directory.
+Use the same explicit `--run-dir .local/e001/NAME` across stages to start another attempt.
+
+```powershell
+python scripts/dev.py e001-reference
+python scripts/dev.py e001-audit
+python scripts/dev.py e001-run
+python scripts/dev.py e001-analyze
+python scripts/dev.py e001-verify
+```
+
+Each command has a Make target, for example `make e001-reproduce RUN_DIR=.local/e001/second`.
+Without a directory, reproduce and wheels choose fresh IDs. Allow about
+1–3 minutes and 32 MB per reproduction on a typical workstation, excluding
+environment setup and the optional wheel isolation check. Once the environments
+are provisioned, set `$env:UV_OFFLINE="1"` or prefix the Linux command with
+`UV_OFFLINE=1`. Installation into fresh wheel environments also needs cached
+distribution files. No running application or broker is needed for E001.
+
+Exit 0 confirms the requested stage. Bad arguments return 2. Missing evidence,
+dependency errors, stale inputs, invalid records and mismatches return nonzero.
+Keep interrupted attempts for inspection and choose a new directory. No output
+is overwritten. Only a final `manifest.json` with matching file hashes attests
+computational agreement. Inspect `reference/`, `audit/audit.json`, `run/raw/`,
+`analyze/projection.json`, `comparison.json` and `report.md` there. The latter
+includes all paired differences. CI retains only compact.json for seven days.
+The historical archive is a separate local release check, absent on clean CI.
+See the [model, assumptions and limitations](verification/e001/README.md),
+[frozen criteria](verification/e001/acceptance.json) and
+[raw contract](verification/e001/raw-v1.schema.json).
 
 ### What the experiment measures
 
@@ -334,8 +367,8 @@ schema and Compose, builds the frontend and runs browser checks.
 
 See [module boundaries and enforcement points](backend/README.md) for the
 error contract, ownership of records, data flows and controls required
-before a pilot. Phase 1 should preserve the reference script, reproduce
-Experiment 001 independently, register the comparison and negative controls,
-then migrate the scientific model with paired-seed regression tests. Follow
+before a pilot. Phase 1 provides independently installable packages, an
+external audit and paired-seed regression tests. Independent human review
+and release acceptance are separate from computational agreement. Follow
 with versioned proposals, separate review and appeal workflows, and a
 non-binding end-to-end rehearsal before considering human participation.

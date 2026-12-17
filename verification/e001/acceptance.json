@@ -1,0 +1,27 @@
+{
+  "baseline":"58bff96e608a5c42d13a2a99680bab98e1d0763e",
+  "blob":"66bffc715170a1cf06d0e314851633cb7be78114",
+  "archive":"47ef0665c6e519ef0e75a875393c28ebffc4b0666c66aa7b2229bab0ea79ce7a",
+  "historical":{"python":"3.12.16","numpy":"2.3.5"},
+  "workspace":{"python":"3.13.18","numpy":"2.5.5"},
+  "model":"e001-v1","size":1000,"rounds":100,"window":20,"seeds":[100,129],
+  "arms":["uniform","feedback","rotation","weak","zero"],
+  "copy":[0.2,0.2,0.2,0.2,0],"prior":["constant",1,"cycle",10,1],
+  "rng":"PCG64 float64 p[.4,.6), preference, participation, copying, source",
+  "decisive_below":0.72,"absent_from":0.8,"unit_weight":1,
+  "pass":"2*(Y+N+A)>=P and 3*Y>=P and Y>N",
+  "switch":"decisive reader changes initial position through simultaneous copying",
+  "pivotal":"mute one source at a time, keeping ballots and exposure history",
+  "primary":"mean paired feedback minus uniform full-run top ten switch share (pp)",
+  "quantile":"linear (n-1)q","absolute":1e-10,"relative":0,
+  "targets":["mean_top1","switches","undefined_decisive"],
+  "expected":{
+    "uniform":[2.1397350447719226,213058,4],
+    "feedback":[4.547033326476269,213471,0],
+    "rotation":[2.0667282664156614,213585,4],
+    "weak":[2.6099288208877756,212927,1],
+    "zero":[null,0,30]
+  },
+  "paired_pp":{"mean":2.407298281704347,"p05":1.969219648710113,"p95":2.646292454909407,"positive":30,"tied":0,"negative":0},
+  "audit":{"sizes":[8,40],"seeds":[7,41,100],"rounds":100}
+}

@@ -66,14 +66,20 @@ def local_stack() -> None:
                 child.wait()
 
 
-def main(task: str) -> None:
+def main(task: str, run_dir: str | None = None) -> None:
     uv = ("uv", "run", "--locked", "--all-packages")
     django = (*uv, "python", "backend/manage.py")
     web = ("pnpm", "--dir", "frontend")
     compose = ("docker", "compose")
     if task in ("setup", "up", "build", "restart", "local"):
         run(sys.executable, "scripts/init_env.py")
-    if task == "setup":
+    if task.startswith("e001-"):
+        stage = task.removeprefix("e001-")
+        if stage in ("reference", "reproduce"):
+            run("uv", "sync", "--locked", "--project", "verification/e001/reference")
+        python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        run(str(python), "-m", "verification.e001.cli", stage, *([run_dir] if run_dir else []))
+    elif task == "setup":
         run("uv", "sync", "--locked", "--all-packages")
         run(*web, "install", "--frozen-lockfile")
     elif task == "local":
@@ -123,7 +129,9 @@ def main(task: str) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task")
+    parser.add_argument("--run-dir")
     try:
-        main(parser.parse_args().task)
+        args = parser.parse_args()
+        main(args.task, args.run_dir)
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.returncode) from None
