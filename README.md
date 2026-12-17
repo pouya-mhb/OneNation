@@ -1,16 +1,16 @@
 # OneNation
 
-**Can influence concentrate even when everyone has one vote?**
+**A digital nation without borders, governed by its citizens.**
 
-OneNation is a participatory governance project. The goal is to help a community
-debate a proposal, test the assumptions behind it, vote on a fixed version, and
-check what happened after the decision.
+OneNation is a proposal for a voluntary civic identity that people anywhere
+can share while keeping their own languages, cultures and nationalities.
+Citizens would have equal rights to propose rules, vote, stand for office,
+take responsibility for shared work and challenge decisions. Each person
+has one vote. Founding the project confers no extra political power.
 
-**Current status** — The [E001 packages and audit](verification/e001/README.md)
-reproduce the [historical experiment](Experiments/001/power.py) locally
-with synthetic agents. No live elections or real voter data are involved. The
-[Phase 0 development stack](#phase-0-development-stack) includes a bilingual
-dashboard and a separate, synthetic integration example.
+**Current status** — The charter is a draft. Public enrollment is closed.
+The [development stack](#phase-0-development-stack) and the separate
+[synthetic experiment](verification/e001/README.md) are available locally.
 
 ## Project introduction
 
@@ -24,142 +24,28 @@ On the **Actions** tab, run **Publish OneNation introduction** on `main`.
 The workflow uploads only the two pages and their listed assets. Check the
 Pages audience before running it, especially for a private repository.
 
-## Run Experiment 001
+## Product roadmap
 
-Install Git, uv 0.13.16, Python 3.10+ as launcher, Node 24.12+ or 26 and
-pnpm 11.25.0. Use a Git checkout with the original tracked script. The main
-lock resolves NumPy 2.5.5. The separate [reference lock](verification/e001/reference/uv.lock)
-requires Python 3.12.16 and NumPy 2.3.5. Its environment lives under
-`verification/e001/reference/.venv`. Keep the original program and any
-local results.json untouched. The wrapper runs copies in temporary directories.
-
-**PowerShell**
-
-```powershell
-$env:UV_PYTHON = "3.13.18"
-python scripts/dev.py setup
-Remove-Item Env:UV_PYTHON
-python scripts/dev.py e001-reproduce --run-dir .local/e001/first
-python scripts/dev.py e001-wheels --run-dir .local/e001/isolation
-```
-
-**Linux**
-
-```bash
-UV_PYTHON=3.13.18 python3 scripts/dev.py setup
-python3 scripts/dev.py e001-reproduce --run-dir .local/e001/first
-python3 scripts/dev.py e001-wheels --run-dir .local/e001/isolation
-```
-
-For a staged run use these commands from the root (use `python3` on Linux).
-The stages default to the same ignored `.local/e001/manual` directory.
-Use the same explicit `--run-dir .local/e001/NAME` across stages to start another attempt.
-
-```powershell
-python scripts/dev.py e001-reference
-python scripts/dev.py e001-audit
-python scripts/dev.py e001-run
-python scripts/dev.py e001-analyze
-python scripts/dev.py e001-verify
-```
-
-Each command has a Make target, for example `make e001-reproduce RUN_DIR=.local/e001/second`.
-Without a directory, reproduce and wheels choose fresh IDs. Allow about
-1–3 minutes and 32 MB per reproduction on a typical workstation, excluding
-environment setup and the optional wheel isolation check. Once the environments
-are provisioned, set `$env:UV_OFFLINE="1"` or prefix the Linux command with
-`UV_OFFLINE=1`. Installation into fresh wheel environments also needs cached
-distribution files. No running application or broker is needed for E001.
-
-Exit 0 confirms the requested stage. Bad arguments return 2. Missing evidence,
-dependency errors, stale inputs, invalid records and mismatches return nonzero.
-Keep interrupted attempts for inspection and choose a new directory. No output
-is overwritten. Only a final `manifest.json` with matching file hashes attests
-computational agreement. Inspect `reference/`, `audit/audit.json`, `run/raw/`,
-`analyze/projection.json`, `comparison.json` and `report.md` there. The latter
-includes all paired differences. CI retains only compact.json for seven days.
-The historical archive is a separate local release check, absent on clean CI.
-See the [model, assumptions and limitations](verification/e001/README.md),
-[frozen criteria](verification/e001/acceptance.json) and
-[raw contract](verification/e001/raw-v1.schema.json).
-
-### What the experiment measures
-
-Each of 1,000 agents sees one other agent's position per round. Each ballot
-has weight one. The model varies who gets seen and counts how often a
-message changes a vote. It also recomputes the outcome without each author's
-influence while keeping that author's own ballot.
-
-Each scenario uses the same 30 seeds and 100 rounds per seed. The table shows
-the mean share of all vote changes attributed to the ten most influential
-authors in each run.
-
-| Exposure rule | Top 1% share of vote changes |
-| --- | ---: |
-| Uniform random selection | 2.14% |
-| More exposure for previously seen authors | 4.55% |
-| Weaker preference for previously seen authors | 2.61% |
-| One reader per author per round | 2.07% |
-| No one follows a message | Undefined (zero changes) |
-
-Prior exposure increased concentration in all 30 paired comparisons with
-uniform selection. The average difference was **2.41 percentage points**.
-The model assumes a 20% chance of adopting the displayed position in the
-first four scenarios. These results describe that model. They do not establish
-how real voters behave or how many decisions a group controls.
-
-## How the product will work
-
-| Area | Responsibility | Output |
-| --- | --- | --- |
-| **Social** | Manage membership, proposals, discussion, voting, appeals and follow-up | A versioned decision and an implementation record |
-| **Simulation** | Run controlled scenarios with synthetic agents and reproducible seeds | Run data, including failures |
-| **Research** | Specify hypotheses, compare scenarios and review limitations | A reviewed report tied to a proposal version |
-
-```mermaid
-flowchart LR
-    S[Social] -->|Question and proposal version| R[Research]
-    R -->|Approved synthetic parameters| M[Simulation]
-    M -->|Results and run history| R
-    R -->|Reviewed evidence| S
-    S -->|Member vote| D[Decision and follow-up]
-    D -->|Permitted aggregate outcomes| R
-```
-
-Members retain decision authority. A simulation cannot cast a ballot or
-enact a policy. A report stays attached to the exact proposal it evaluated.
-Private ballots and individual voting histories stay outside the research
-and simulation workflows.
-
-## Planned MVP architecture
-
-Start with one modular backend, one web client and a separate simulation
-worker. The backend owns the decision lifecycle. The worker accepts a
-bounded experiment specification and returns results through the research
-module. Long runs should never hold up a ballot submission.
-
-| Layer | Planned technology |
+| Phase | Intended outcome |
 | --- | --- |
-| Persian-first, right-to-left web client | React, TypeScript, Vite |
-| Domain modules and HTTP API | Python, Django, Django REST Framework |
-| Durable records and transaction boundaries | PostgreSQL |
-| Background jobs | Celery with Redis as the message broker |
-| Numerical experiments | Python and NumPy, already used in Experiment 001 |
-| Testing and local development | pytest, Playwright, Docker Compose |
+| 2 | Explore rights and rehearse applying, review, appeal and exit in Persian and English |
+| 3 | Talk across languages, form groups and create a shared cultural record |
+| 4 | Turn discussions into proposals with amendments and a fixed text |
+| 5 | Rehearse private ballots, counting, independent review and remedies |
+| 6 | Elect, recall and replace temporary officeholders |
+| 7 | Deliver a shared project and verify the outcome |
+| 8 | Test the full process with fictional participants and seek independent review |
+| 9 | After separate approval, pilot with a small group of adult volunteers |
+| 10 | Evaluate open membership beyond personal invitations and support multiple communities |
 
-## First milestone
+The first proposed shared project is an accessible welcome guide. Citizens
+could suggest an audio edition, amend the proposal, choose a coordinator
+and check that both text and audio were delivered. The project would remain
+open if the agreed audio were missing.
 
-An invitation-only group of 30–50 adults should be able to complete a
-low-risk, reversible decision from start to finish.
-
-- [ ] Submit a proposal, discuss alternatives and freeze a version for voting.
-- [ ] Run Experiment 001 and publish a reviewed report with its assumptions.
-- [ ] Verify eligibility, count one effective ballot per voter and handle appeals.
-- [ ] Record who accepted the work, what was delivered and how it was reviewed.
-
-Before any binding vote, the pilot needs an independent review of ballot
-privacy, eligibility, counting, recovery and the appeals process. A world
-map, token economy and autonomous language-model agents are outside this MVP.
+Research and simulation are optional tools. Participation and civic decisions
+must work independently of them. The existing E001 code and reproduction
+instructions remain available for those interested in the exploratory study.
 
 ## Phase 0 development stack
 
@@ -179,7 +65,7 @@ or for collecting real personal data.
 | [frontend](frontend/) | React 19, strict TypeScript 6, Vite 8, Tailwind 4, Router, TanStack Query, Zustand, Axios, React Hook Form, Zod, i18next and Lucide. ECharts is reserved for research visualizations |
 | [simulation](simulation/) | Installable `onenation_sim`, explicit seeds, policies and metrics with NumPy, SciPy and NetworkX available |
 | [research](research/) | Installable `onenation_research`, standard-library summary and an optional scientific notebook environment |
-| [Experiments/001](Experiments/001/) | Original standalone scientific reference, with its own reproduction instructions above |
+| [Experiments/001](Experiments/001/) | Original standalone scientific reference, with its own reproduction instructions below |
 | [infrastructure](infrastructure/) | Single migration owner and a future Nginx template |
 | [scripts](scripts/) | Shared Windows, Linux and macOS commands |
 | [compose.yaml](compose.yaml) | Seven local services, PostgreSQL 17, Redis 7.4 and named storage |
@@ -367,8 +253,90 @@ schema and Compose, builds the frontend and runs browser checks.
 
 See [module boundaries and enforcement points](backend/README.md) for the
 error contract, ownership of records, data flows and controls required
-before a pilot. Phase 1 provides independently installable packages, an
-external audit and paired-seed regression tests. Independent human review
-and release acceptance are separate from computational agreement. Follow
-with versioned proposals, separate review and appeal workflows, and a
-non-binding end-to-end rehearsal before considering human participation.
+before a pilot. Phase 2 starts with a bilingual home and practice membership
+using fictional accounts. Real participation requires a separate readiness
+decision covering privacy, eligibility, independent review and recovery.
+
+## Run Experiment 001
+
+Install Git, uv 0.13.16, Python 3.10+ as launcher, Node 24.12+ or 26 and
+pnpm 11.25.0. Use a Git checkout with the original tracked script. The main
+lock resolves NumPy 2.5.5. The separate [reference lock](verification/e001/reference/uv.lock)
+requires Python 3.12.16 and NumPy 2.3.5. Its environment lives under
+`verification/e001/reference/.venv`. Keep the original program and any
+local results.json untouched. The wrapper runs copies in temporary directories.
+
+**PowerShell**
+
+```powershell
+$env:UV_PYTHON = "3.13.18"
+python scripts/dev.py setup
+Remove-Item Env:UV_PYTHON
+python scripts/dev.py e001-reproduce --run-dir .local/e001/first
+python scripts/dev.py e001-wheels --run-dir .local/e001/isolation
+```
+
+**Linux**
+
+```bash
+UV_PYTHON=3.13.18 python3 scripts/dev.py setup
+python3 scripts/dev.py e001-reproduce --run-dir .local/e001/first
+python3 scripts/dev.py e001-wheels --run-dir .local/e001/isolation
+```
+
+For a staged run use these commands from the root (use `python3` on Linux).
+The stages default to the same ignored `.local/e001/manual` directory.
+Use the same explicit `--run-dir .local/e001/NAME` across stages to start another attempt.
+
+```powershell
+python scripts/dev.py e001-reference
+python scripts/dev.py e001-audit
+python scripts/dev.py e001-run
+python scripts/dev.py e001-analyze
+python scripts/dev.py e001-verify
+```
+
+Each command has a Make target, for example `make e001-reproduce RUN_DIR=.local/e001/second`.
+Without a directory, reproduce and wheels choose fresh IDs. Allow about
+1–3 minutes and 32 MB per reproduction on a typical workstation, excluding
+environment setup and the optional wheel isolation check. Once the environments
+are provisioned, set `$env:UV_OFFLINE="1"` or prefix the Linux command with
+`UV_OFFLINE=1`. Installation into fresh wheel environments also needs cached
+distribution files. No running application or broker is needed for E001.
+
+Exit 0 confirms the requested stage. Bad arguments return 2. Missing evidence,
+dependency errors, stale inputs, invalid records and mismatches return nonzero.
+Keep interrupted attempts for inspection and choose a new directory. No output
+is overwritten. Only a final `manifest.json` with matching file hashes attests
+computational agreement. Inspect `reference/`, `audit/audit.json`, `run/raw/`,
+`analyze/projection.json`, `comparison.json` and `report.md` there. The latter
+includes all paired differences. CI retains only compact.json for seven days.
+The historical archive is a separate local release check, absent on clean CI.
+See the [model, assumptions and limitations](verification/e001/README.md),
+[frozen criteria](verification/e001/acceptance.json) and
+[raw contract](verification/e001/raw-v1.schema.json).
+
+### What the experiment measures
+
+Each of 1,000 agents sees one other agent's position per round. Each ballot
+has weight one. The model varies who gets seen and counts how often a
+message changes a vote. It also recomputes the outcome without each author's
+influence while keeping that author's own ballot.
+
+Each scenario uses the same 30 seeds and 100 rounds per seed. The table shows
+the mean share of all vote changes attributed to the ten most influential
+authors in each run.
+
+| Exposure rule | Top 1% share of vote changes |
+| --- | ---: |
+| Uniform random selection | 2.14% |
+| More exposure for previously seen authors | 4.55% |
+| Weaker preference for previously seen authors | 2.61% |
+| One reader per author per round | 2.07% |
+| No one follows a message | Undefined (zero changes) |
+
+Prior exposure increased concentration in all 30 paired comparisons with
+uniform selection. The average difference was **2.41 percentage points**.
+The model assumes a 20% chance of adopting the displayed position in the
+first four scenarios. These results describe that model. They do not establish
+how real voters behave or how many decisions a group controls.
