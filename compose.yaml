@@ -1,0 +1,109 @@
+name: onenation
+x-backend: &backend
+  image: onenation-backend:dev
+  pull_policy: never
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.development
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    CELERY_RESULT_BACKEND: redis://redis:6379/2
+  volumes:
+    - ./backend:/app/backend
+    - ./simulation/src:/app/simulation/src:ro
+    - ./research/src:/app/research/src:ro
+  init: true
+  depends_on:
+    backend:
+      condition: service_healthy
+
+x-worker-health: &worker-health
+  test: ["CMD-SHELL", "celery -A config inspect ping --destination celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+  interval: 30s
+  timeout: 12s
+  retries: 5
+  start_period: 30s
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run python scripts/init_env.py}
+      POSTGRES_USER: ${POSTGRES_USER:?Run python scripts/init_env.py}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/init_env.py}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-55432}:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:${REDIS_PORT:-56379}:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backend:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "/app/start.py"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready/', timeout=9)"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1/}
+      DOCKER_POLLING: "true"
+    volumes:
+      - ./frontend/src:/app/frontend/src:ro
+      - ./frontend/index.html:/app/frontend/index.html:ro
+      - ./assets:/app/assets:ro
+    ports: ["127.0.0.1:5173:5173"]
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "default,research", "-l", "INFO", "-c", "2"]
+    healthcheck: *worker-health
+  simulation-worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-Q", "simulation", "-l", "INFO", "-c", "1"]
+    healthcheck: *worker-health
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "-l", "INFO", "-s", "/state/schedule", "--pidfile=/state/beat.pid"]
+    volumes:
+      - ./backend:/app/backend
+      - beat-state:/state
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /state/beat.pid && kill -0 $$(cat /state/beat.pid)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+volumes:
+  postgres-data:
+  redis-data:
+  beat-state:

@@ -1,0 +1,5 @@
+fetchTimeout: 600000
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true
+  unrs-resolver: false

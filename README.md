@@ -8,7 +8,9 @@ check what happened after the decision.
 
 **Current status** — [Experiment 001](Experiments/001/power.py) runs locally
 with synthetic agents. The community application and research workspace are
-planned. No live elections or real voter data are involved.
+planned. No live elections or real voter data are involved. The
+[Phase 0 development stack](#phase-0-development-stack) includes a bilingual
+dashboard and a separate, synthetic integration example.
 
 ## Project introduction
 
@@ -25,22 +27,22 @@ Pages audience before running it, especially for a private repository.
 ## Run Experiment 001
 
 The reference run used Python 3.12.16 and NumPy 2.3.5. From the repository
-root, create a virtual environment and run the script.
+root, use a separate environment so the workspace lock stays intact.
 
 **Windows (PowerShell)**
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install numpy==2.3.5
-.\.venv\Scripts\python.exe Experiments/001/power.py
+py -3.12 -m venv .local/e001
+.\.local\e001\Scripts\python.exe -m pip install numpy==2.3.5
+.\.local\e001\Scripts\python.exe Experiments/001/power.py
 ```
 
 **Linux or macOS**
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install numpy==2.3.5
-.venv/bin/python Experiments/001/power.py
+python3.12 -m venv .local/e001
+.local/e001/bin/python -m pip install numpy==2.3.5
+.local/e001/bin/python Experiments/001/power.py
 ```
 
 The script runs its checks, prints a summary, and replaces
@@ -125,3 +127,215 @@ low-risk, reversible decision from start to finish.
 Before any binding vote, the pilot needs an independent review of ballot
 privacy, eligibility, counting, recovery and the appeals process. A world
 map, token economy and autonomous language-model agents are outside this MVP.
+
+## Phase 0 development stack
+
+The local dashboard, health API, custom account migration, worker queues and
+synthetic simulation-to-analysis path are implemented. The dashboard starts
+in Persian and supports English, both text directions, persisted appearance
+and a configurable refresh interval. Social is a planned section. The two
+scientific sections show installed package versions and local commands.
+This is development infrastructure. It is unsafe to use for a binding vote
+or for collecting real personal data.
+
+### Architecture and repository
+
+| Location | Responsibility |
+| --- | --- |
+| [backend](backend/) | Django 5.2 LTS modular monolith, DRF, psycopg, Celery, versioned REST API, authentication and service boundaries |
+| [frontend](frontend/) | React 19, strict TypeScript 6, Vite 8, Tailwind 4, Router, TanStack Query, Zustand, Axios, React Hook Form, Zod, i18next and Lucide. ECharts is reserved for research visualizations |
+| [simulation](simulation/) | Installable `onenation_sim`, explicit seeds, policies and metrics with NumPy, SciPy and NetworkX available |
+| [research](research/) | Installable `onenation_research`, standard-library summary and an optional scientific notebook environment |
+| [Experiments/001](Experiments/001/) | Original standalone scientific reference, with its own reproduction instructions above |
+| [infrastructure](infrastructure/) | Single migration owner and a future Nginx template |
+| [scripts](scripts/) | Shared Windows, Linux and macOS commands |
+| [compose.yaml](compose.yaml) | Seven local services, PostgreSQL 17, Redis 7.4 and named storage |
+| [CI](.github/workflows/ci.yml) | Read-only checks on pull requests and pushes to main. No deployment |
+| `index.html`, `fa.html`, `assets/` | Independent public introduction. The existing Pages workflow still packages only its allowlist |
+
+### Docker quick start
+
+Install Docker Desktop with Linux containers and Compose v2, plus Python
+3.10+ for the small setup script. Run from the repository root.
+
+```powershell
+python scripts/init_env.py
+docker compose config --quiet
+docker compose up --build
+```
+
+In another terminal, check the services and exercise the simulation worker.
+
+```powershell
+docker compose ps
+docker compose exec backend python manage.py smoke
+docker compose logs -f worker simulation-worker beat
+```
+
+The backend runs outstanding migrations once at startup. Workers wait for
+its readiness check. The standard worker consumes `default,research` and the
+dedicated worker consumes `simulation`. Beat sends a heartbeat every 20 seconds.
+The dashboard reports the default worker as unconfirmed until a heartbeat
+arrives, and again if it expires after 65 seconds. Simulation execution is
+verified separately by `smoke`. Vite and Django reload source changes.
+Restart workers after editing task code. Rebuild after dependency changes.
+Use `docker compose down` to stop without deleting named volumes.
+
+### Environment and security
+
+[.env.example](.env.example) lists the settings. The initializer creates an
+ignored `.env` with independent random local secrets and preserves existing
+files. Replace both `CHANGE_ME` entries if copying the template manually.
+Keep the original database password when reusing the database volume.
+Shell variables override local file defaults. Never share expanded Compose
+configuration, which includes secrets.
+
+| Local endpoint | Purpose |
+| --- | --- |
+| [Dashboard](http://localhost:5173/) | `/`, `/social`, `/simulation`, `/research`, `/settings` |
+| [API index](http://localhost:8000/api/v1/) | Safe discovery links |
+| [Health](http://localhost:8000/api/v1/health/) | Process liveness, independent of other services |
+| [Readiness](http://localhost:8000/api/v1/ready/) | PostgreSQL query and Redis cache/broker pings. A required failure returns 503 |
+| [System info](http://localhost:8000/api/v1/system/info/) | Public name, version and installed scientific packages |
+| [Swagger UI](http://localhost:8000/api/docs/) and [OpenAPI](http://localhost:8000/api/schema/) | Locally served documentation and machine-readable schema |
+| `127.0.0.1:55432`, `127.0.0.1:56379` | Development PostgreSQL and Redis. Container ports remain 5432 and 6379 |
+
+Set `POSTGRES_PORT` and `REDIS_PORT` to free host ports if needed. Keep
+`REDIS_URL`, `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` aligned with
+the new Redis port, using databases 0, 1 and 2. Compose overrides internal
+addresses with service names. Only `VITE_API_BASE_URL` is browser configuration.
+It must point to a browser-accessible API, including `/api/v1/`. Review
+CORS and CSRF origins when changing frontend addresses.
+
+Use `config.settings.development` locally. The test module defaults to an
+in-memory SQLite database and eager tasks. Set `TEST_POSTGRES=True` to
+exercise PostgreSQL with a disposable test database and a role allowed to
+create it. Only use development credentials. Production settings require
+`APP_ENV=production`, an explicit host allowlist, strong secret, database
+credentials, verified PostgreSQL TLS, encrypted Redis URLs and HTTPS origins.
+ASGI and WSGI default to production. Supply settings through the process
+environment. The development server, Compose and example Nginx file are
+unsuitable for production. A future deployment must handle trusted TLS,
+static files, private media access, key rotation and backups separately.
+
+### Windows PowerShell and host development
+
+For host tools use uv 0.13.16, Python 3.13 (managed by uv), Node 24 LTS
+or Node 26 and pnpm 11.25.0. The Python and frontend locks are
+[`uv.lock`](uv.lock) and [`pnpm-lock.yaml`](frontend/pnpm-lock.yaml).
+Install missing tools as needed. The checkout-local uv installation below
+is also recognized by the task runner.
+
+```powershell
+python -m pip install --target .tools uv==0.13.16
+$env:Path = "$PWD\.tools\bin;$env:Path"
+npm.cmd install --global pnpm@11.25.0
+python scripts/dev.py setup
+python scripts/dev.py local
+```
+
+`local` starts only PostgreSQL and Redis in Docker, migrates, then runs
+Django, two single-process Celery workers, Beat and Vite in the foreground.
+Open [the local dashboard](http://127.0.0.1:5173/). Press Ctrl+C to stop
+host processes. Use `python scripts/dev.py down` when you also want to stop
+the database and broker. This option avoids downloading application images.
+Restart it after Python changes. Use full Compose for Linux worker pools
+and enforcement of task time limits.
+
+For separate terminals and Django hot reload, stop the combined runner
+and start only the required services.
+
+```powershell
+docker compose up -d --wait postgres redis
+python scripts/dev.py migrate
+python scripts/dev.py backend
+```
+
+In a second terminal run `python scripts/dev.py frontend`. Do not bind the
+same ports with both host servers and the full Compose stack. Use Compose
+for workers on Windows. To develop the frontend against a containerized API,
+start `docker compose up --build -d --wait backend worker simulation-worker beat`
+and run only the frontend on the host. Create migrations with
+`python scripts/dev.py makemigrations`, inspect the generated changes, then
+run `python scripts/dev.py migrate`. The initial `accounts.User` migration is
+already included. The Django superuser command grants technical access only.
+
+### Run the independent packages
+
+After setup, these commands use the synchronized virtual environment. The
+simulation command prints a v1 aggregate result and verifies replay. Pipe
+that JSON into the second package for descriptive analysis.
+
+```powershell
+uv run --no-sync python -m onenation_sim
+uv run --no-sync python -m onenation_sim | uv run --no-sync python -m onenation_research
+uv build --package onenation-sim --wheel
+uv build --package onenation-research --wheel
+```
+
+Install either wheel in a separate environment to run it independently.
+The optional lab is available via
+`uv sync --locked --all-packages --extra lab` and
+`uv run --no-sync jupyter lab research/notebooks`. It includes NumPy,
+SciPy, Pandas, Polars, Statsmodels, scikit-learn and JupyterLab. These
+optional analysis dependencies stay out of default worker installations.
+
+The smoke scenario starts each agent active with probability 0.5. At each
+step it independently switches activity with probability 0.1. The metric is
+the fraction active after the step. The summary describes all steps using
+population standard deviation (ddof 0). Empty series and non-finite values
+are rejected. Steps are correlated, so their count is not an independent
+sample size for inference. No individual choice or human data is used.
+The synthetic unit of formal voting power is fixed at one and confers no
+human rights. The smoke model has no voting procedure.
+
+The application job reads `SIMULATION_DEFAULT_SEED`, `SIMULATION_DEFAULT_POPULATION`
+and `SIMULATION_DEFAULT_STEPS`. The engine accepts a separate behavior seed
+and uses two PCG64 streams. Limits are 10,000 agents, 1,000 steps and
+1,000,000 agent-steps per job. A run ID hashes the configuration, model,
+metric and reproduction metadata. Keep the lock and code revision with
+results. The smoke scenario neither replaces nor reproduces Experiment 001.
+
+### Tests and development commands
+
+Every `make NAME` also works as `python scripts/dev.py NAME`. GNU Make is
+optional. Run `setup` before local tests.
+
+| Command names | What they do |
+| --- | --- |
+| `setup`, `build`, `up`, `down`, `restart`, `logs` | Install locked dependencies, build images, start with readiness checks, stop, restart or follow logs |
+| `local` | Start the host stack with only the database and broker in Compose |
+| `backend`, `frontend`, `migrate`, `makemigrations`, `superuser`, `shell` | Local development servers and Django management |
+| `test` | Python tests with coverage and frontend component tests, excluding live infrastructure |
+| `test-backend`, `test-simulation`, `test-research`, `test-frontend` | Run an individual suite |
+| `test-infra`, `smoke` | Actual PostgreSQL/Redis and external Celery workers, or one structured example result |
+| `e2e` | Playwright in Chromium with the live backend. Starts Vite when needed |
+| `lint`, `format`, `typecheck` | Ruff, ESLint, Prettier, mypy with Django stubs and strict TypeScript |
+
+```powershell
+python scripts/dev.py test
+python scripts/dev.py lint
+python scripts/dev.py typecheck
+pnpm --dir frontend build
+uv run --locked --all-packages pre-commit install
+# With the Compose stack running
+python scripts/dev.py test-infra
+pnpm --dir frontend exec playwright install chromium
+python scripts/dev.py e2e
+```
+
+To use an installed Chrome instead of downloading Chromium, set
+`$env:BROWSER_CHANNEL = "chrome"`. Unit tests mock Redis failure and browser
+API states. The live test uses the real broker and two externally running
+workers. CI runs Django tests against PostgreSQL, validates migrations,
+schema and Compose, builds the frontend and runs browser checks.
+
+### Governance and next steps
+
+See [module boundaries and enforcement points](backend/README.md) for the
+error contract, ownership of records, data flows and controls required
+before a pilot. Phase 1 should preserve the reference script, reproduce
+Experiment 001 independently, register the comparison and negative controls,
+then migrate the scientific model with paired-seed regression tests. Follow
+with versioned proposals, separate review and appeal workflows, and a
+non-binding end-to-end rehearsal before considering human participation.

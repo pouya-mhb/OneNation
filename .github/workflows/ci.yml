@@ -1,0 +1,67 @@
+name: OneNation CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.16"
+          enable-cache: true
+      - uses: pnpm/action-setup@v6
+        with:
+          version: "11.25.0"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install locked dependencies and generate ephemeral credentials
+        run: python3 scripts/dev.py setup
+      - name: Validate Compose and start isolated dependencies
+        run: |
+          docker compose config --quiet
+          docker compose up --wait postgres redis
+      - name: Lint, check formatting and type-check both stacks
+        run: |
+          python3 scripts/dev.py lint
+          python3 scripts/dev.py typecheck
+      - name: Test simulation and research
+        run: |
+          python3 scripts/dev.py test-simulation
+          python3 scripts/dev.py test-research
+      - name: Check Django, migrations, schema and PostgreSQL tests
+        env:
+          TEST_POSTGRES: "True"
+        run: |
+          uv run --locked --all-packages python backend/manage.py check
+          uv run --locked --all-packages python backend/manage.py makemigrations --check --dry-run
+          uv run --locked --all-packages python backend/manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yml
+          uv run --locked --all-packages pytest backend/tests -m 'not infrastructure' --cov --cov-report=term-missing
+      - name: Run frontend component tests and build
+        run: |
+          python3 scripts/dev.py test-frontend
+          pnpm --dir frontend build
+      - name: Start Django, workers and scheduler and exercise both live queues
+        run: |
+          docker compose up --build --wait --wait-timeout 180 backend worker simulation-worker beat
+          python3 scripts/dev.py test-infra
+      - name: Exercise the dashboard against the live API
+        run: |
+          pnpm --dir frontend exec playwright install --with-deps chromium
+          python3 scripts/dev.py e2e
+      - name: Stop temporary services
+        if: always()
+        run: docker compose down

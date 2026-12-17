@@ -50,3 +50,37 @@ test-results/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local tools, credentials and service state
+.tools/
+.local/
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/
+credentials*.json
+celerybeat-schedule*
+backend/staticfiles/
+backend/media/
+*.egg-info/
+build/
+.coverage.*
+coverage.xml
+*.tsbuildinfo
+.pnpm-store/
+.vite/
+
+# Keep synthetic outputs and working datasets separate from model source
+.ipynb_checkpoints/
+/simulation/results/
+/research/data/
+/research/results/
+/Experiments/*/outputs/
+/Experiments/*/results/
+/research/notebooks/*.ipynb
+*.parquet
+*.db
+*.dump
+*.sql.gz
+.python_history

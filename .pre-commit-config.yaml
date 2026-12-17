@@ -1,0 +1,25 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff lint
+        language: system
+        entry: uv run --locked --all-packages ruff check --force-exclude
+        types: [python]
+      - id: ruff-format
+        name: Ruff format
+        language: system
+        entry: uv run --locked --all-packages ruff format --check --force-exclude
+        types: [python]
+      - id: frontend
+        name: ESLint and Prettier
+        language: system
+        entry: pnpm --dir frontend lint
+        files: ^frontend/
+        pass_filenames: false
+      - id: compose
+        name: Validate Compose
+        language: system
+        entry: docker compose config --quiet
+        files: ^compose.yaml$
+        pass_filenames: false
