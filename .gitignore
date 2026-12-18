@@ -1,5 +1,5 @@
-# Local charter, product specifications and their rendering workspaces
-/Charter/
+# Only the Persian v3 charter is public among the project documents
+/Charter/*
 /Product/
 docs/
 documents/
@@ -11,6 +11,8 @@ documents/
 *.pptx
 *.md
 !README.md
+!/Charter/OneNation-Charter-3.0-fa.md
+/_site/
 
 # Standalone exports outside the document folders
 OneNation-Charter-*.html

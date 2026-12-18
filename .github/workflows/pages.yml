@@ -1,6 +1,15 @@
 name: Publish OneNation introduction
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'fa.html'
+      - 'assets/**'
+      - 'Charter/OneNation-Charter-3.0-fa.md'
+      - 'scripts/build_pages.py'
+      - '.github/workflows/pages.yml'
 
 permissions:
   contents: read
@@ -23,13 +32,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Package only the two pages and their public assets
-        run: |
-          mkdir -p _site/assets
-          cp index.html fa.html _site/
-          cp assets/mark.svg assets/globe.svg assets/site.css \
-             assets/manrope.woff2 assets/vazirmatn.woff2 \
-             assets/Manrope-LICENSE.txt assets/Vazirmatn-LICENSE.txt _site/assets/
+      - name: Package the introductions, charter v3 and listed assets
+        run: python3 scripts/build_pages.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

@@ -14,15 +14,18 @@ The [development stack](#phase-0-development-stack) and the separate
 
 ## Project introduction
 
-Open `index.html` for English or `fa.html` for Persian. Both work offline.
+Read the introduction in [English](https://pouya-mhb.github.io/OneNation/)
+or [Persian](https://pouya-mhb.github.io/OneNation/fa.html).
+Both link to the [draft charter v3 in Persian](Charter/OneNation-Charter-3.0-fa.md).
 The globe uses [Natural Earth](https://www.naturalearthdata.com/) coastline
 data via [world-atlas](https://github.com/topojson/world-atlas). Font licenses
 for Manrope and Vazirmatn are in `assets/`.
 
-To publish the introduction, select **GitHub Actions** in **Settings → Pages**.
-On the **Actions** tab, run **Publish OneNation introduction** on `main`.
-The workflow uploads only the two pages and their listed assets. Check the
-Pages audience before running it, especially for a private repository.
+Run `python scripts/build_pages.py` and open `_site/index.html` to preview
+the complete site offline. The build renders the charter from Markdown.
+GitHub Pages publishes changes to the introductions, assets, charter v3
+or build workflow on `main`. To republish manually, run **Publish OneNation
+introduction** from the **Actions** tab on `main`.
 
 ## Product roadmap
 
